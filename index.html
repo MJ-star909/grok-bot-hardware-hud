@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GROK BOT // HARDWARE COMPANION HUD v1.0</title>
+  <style>
+    :root {
+      --bg: #05080f;
+      --panel: #0b1120;
+      --panel-2: #0f172a;
+      --border: rgba(0, 240, 255, 0.24);
+      --border-strong: rgba(0, 240, 255, 0.55);
+      --text: #e2e8f0;
+      --muted: #8b9bb4;
+      --cyan: #00f0ff;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ff2a6d;
+      --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(0, 240, 255, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 90%, rgba(168, 85, 247, 0.08), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      min-height: 100vh;
+    }
+
+    .hud-frame {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+      animation: pulse 1.8s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .title-text {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--cyan);
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.35);
+    }
+
+    .subtitle-text {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .pill.online {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--green);
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .btn-ptt {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--cyan);
+      background: rgba(0, 240, 255, 0.14);
+      color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.15);
+    }
+
+    .btn-ptt:hover {
+      background: rgba(0, 240, 255, 0.24);
+    }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 760px) {
+      .grid-main {
+        grid-template-columns: 1.05fr 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(139, 155, 180, 0.18);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--text);
+    }
+
+    .tag {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      background: rgba(0, 240, 255, 0.08);
+    }
+
+    .hitl-box {
+      background: var(--panel-2);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hitl-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--amber);
+    }
+
+    .hitl-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.4;
+    }
+
+    .hitl-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    .hitl-payload {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #060b14;
+      border: 1px solid rgba(139, 155, 180, 0.2);
+      color: var(--cyan);
+      overflow-x: auto;
+    }
+
+    .hitl-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-approve {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--green);
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.16);
+    }
+
+    .btn-approve:hover {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-reject {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--red);
+      background: rgba(255, 42, 109, 0.14);
+      color: #ff5c8d;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .btn-reject:hover {
+      background: rgba(255, 42, 109, 0.24);
+    }
+
+    .ptt-input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ptt-input {
+      flex: 1;
+      min-width: 180px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #060b14;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .ptt-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .bot-fleet {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .bot-node {
+      padding: 8px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bot-node-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .bot-node-state {
+      font-size: 12px;
+      color: var(--green);
+    }
+
+    .vm-browser-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 6px 6px 0 0;
+      background: #131c31;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .vm-url {
+      flex: 1;
+      color: var(--cyan);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .terminal {
+      background: #04070d;
+      border: 1px solid var(--border);
+      border-radius: 0 0 6px 6px;
+      padding: 10px;
+      font-size: 12px;
+      line-height: 1.6;
+      min-height: 148px;
+      max-height: 185px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-line {
+      color: #a3b3cc;
+      word-break: break-word;
+    }
+
+    .log-line.accent { color: var(--cyan); }
+    .log-line.ok { color: var(--green); }
+    .log-line.warn { color: var(--amber); }
+    .log-line.err { color: var(--red); }
+
+    .memory-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 760px) {
+      .memory-grid {
+        grid-template-columns: 1.2fr 1fr;
+      }
+    }
+
+    .mem-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .mem-list strong {
+      color: var(--text);
+    }
+
+    .arch-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .arch-box {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+
+    .arch-arrow {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .status-toast {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-frame">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="pulse-dot" id="conn-dot"></span>
+        <div>
+          <div class="title-text">GROK BOT // HARDWARE COMPANION HUD v1.0</div>
+          <div class="subtitle-text">端侧物理拍板器 (ESP32-S3 / Touch HUD) × Grok Bot 7×24 云端电脑</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="pill online">Always-On · Tailscale 18ms</span>
+        <button id="btn-ptt" class="btn-ptt" type="button">🎙️ 模拟语音派活 (PTT)</button>
+        <button id="btn-sound" class="btn-ghost" type="button">🔊 音效: 开</button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Grid -->
+    <main class="grid-main">
+      <!-- Left: Physical HITL Approval Panel -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">01 / 物理拍板终端 (HUMAN-IN-THE-LOOP)</span>
+          <span id="hitl-queue-badge" class="tag">待处理 1 / 3</span>
+        </div>
+
+        <div class="hitl-box">
+          <div class="hitl-meta">
+            <span id="task-bot">Bot-01 · 供应链采购助手</span>
+            <span id="task-status">⚡ 等待物理按键拍板</span>
+          </div>
+          <div id="task-title" class="hitl-title">云端浏览器已完成 12 家华强北供应商比价</div>
+          <p id="task-desc" class="hitl-desc">
+            已在无 API 采购网站完成登录、爬价与交期核对，申请下单 ESP32-S3-WROOM 模组 × 50（总价 ¥890，顺丰次日达）。
+          </p>
+          <div id="task-payload" class="hitl-payload">
+            ACTION: confirm_order | VENDOR: SZ-HQB-Tech | COST: ¥890 | RISK: HIGH
+          </div>
+        </div>
+
+        <div class="hitl-actions">
+          <button id="btn-approve" class="btn-approve" type="button">✓ APPROVE 实体键拍板</button>
+          <button id="btn-reject" class="btn-reject" type="button">✕ REJECT 物理拦截</button>
+        </div>
+
+        <div class="ptt-input-row">
+          <input id="custom-cmd" class="ptt-input" type="text" placeholder="输入语音指令模拟派活，例如：巡检机柜温度并生成日报..." />
+          <button id="btn-send-cmd" class="btn-ghost" type="button">发送至云端 Bot</button>
+        </div>
+
+        <div id="hitl-toast" class="status-toast">
+          提示：点击 APPROVE / REJECT 或按键盘 Enter / Esc 体验端云异步拍板反馈。
+        </div>
+      </section>
+
+      <!-- Right: Cloud VM & Browser Simulator -->
+      <section class="card">
+        <div class="card-header">
+          <span class="card-title">02 / GROK BOT 7×24 云端电脑执行态</span>
+          <span class="tag">x.ai/bot · Cloud VM</span>
+        </div>
+
+        <div class="bot-fleet">
+          <div class="bot-node">
+            <span class="bot-node-name">#01 幕僚长</span>
+            <span id="bot1-state" class="bot-node-state">● 调度中</span>
+          </div>
+          <div class="bot-node">
+            <span class="bot-node-name">#02 云浏览器</span>
+            <span id="bot2-state" class="bot-node-state">● 运行中</span>
+          </div>
+          <div class="bot-node">
+            <span class="bot-node-name">#03 边缘网关</span>
+            <span id="bot3-state" class="bot-node-state">● 心跳正常</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="vm-browser-bar">
+            <span>CLOUD BROWSER</span>
+            <span id="vm-url" class="vm-url">https://supplier-portal.internal/quote/esp32-s3</span>
+            <span id="vm-cpu">CPU 24%</span>
+          </div>
+          <div id="terminal" class="terminal">
+            <div class="log-line accent">[09:12:04] [Bot-01] 云端桌面已启动，即使本地电脑关机仍保持 7×24 在线</div>
+            <div class="log-line">[09:12:08] [Cloud-Browser] 已登录无 API 采购门户，提取 12 家阶梯报价单</div>
+            <div class="log-line">[09:12:11] [Skill-Engine] 调用已沉淀技能: verify_hqb_vendor_rating.skill</div>
+            <div class="log-line warn">[09:12:14] [HITL-Gate] 触发高风险资金操作，已向 ESP32-S3 硬件屏推送拍板卡片</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom: Memory & Edge-Cloud Architecture -->
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">03 / 端云协同架构 &amp; MEMORY.md 长期记忆</span>
+        <span class="tag">Edge ≤ 512KB RAM · Cloud Full VM</span>
+      </div>
+      <div class="memory-grid">
+        <div>
+          <ul class="mem-list">
+            <li><strong>硬件选型偏好：</strong>优先 ESP32-S3 / 树莓派 5，串口波特率默认 115200。</li>
+            <li><strong>安全审批红线：</strong>凡涉及付款、OTA 固件写入、外发邮件必须走物理按键确认。</li>
+            <li><strong>网络通道约束：</strong>本地传感器节点通过 Tailscale + MQTT 加密回传，不暴露公网端口。</li>
+          </ul>
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:center;gap:8px;">
+          <div class="arch-flow">
+            <span class="arch-box">🎙️ ESP32-S3 采集/拍板</span>
+            <span class="arch-arrow">→</span>
+            <span class="arch-box">☁️ Grok Bot 云端电脑</span>
+            <span class="arch-arrow">→</span>
+            <span class="arch-box">🖥️ 极简卡片回传</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);">
+            几十元的低算力端侧芯片只做输入与拍板，复杂浏览器操作与代码执行全部卸载至云端 VM。
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const queue = [
+        {
+          bot: 'Bot-01 · 供应链采购助手',
+          title: '云端浏览器已完成 12 家华强北供应商比价',
+          desc: '已在无 API 采购网站完成登录、爬价与交期核对，申请下单 ESP32-S3-WROOM 模组 × 50（总价 ¥890，顺丰次日达）。',
+          payload: 'ACTION: confirm_order | VENDOR: SZ-HQB-Tech | COST: ¥890 | RISK: HIGH',
+          url: 'https://supplier-portal.internal/quote/esp32-s3',
+          cpu: 'CPU 24%',
+          logs: [
+            { cls: 'accent', text: '[Bot-01] 云端浏览器打开无 API 采购门户，自动抓取 12 家报价' },
+            { cls: '', text: '[Skill] 按 MEMORY.md 规则自动过滤交期 > 3 天的供应商' },
+            { cls: 'warn', text: '[HITL] 金额 ¥890 触发拍板阈值，推送硬件确认卡片' }
+          ]
+        },
+        {
+          bot: 'Bot-02 · 固件与仓库管家',
+          title: 'v2.4.1 端侧语音唤醒固件已编译并通过测试',
+          desc: '云端终端已完成 CMake 编译及唤醒误触压测，申请通过 Tailscale 安全通道 OTA 刷入桌面 ESP32-S3 节点。',
+          payload: 'ACTION: ota_flash | TARGET: 100.64.0.12 | SHA256: 8f3a..c91e | SIZE: 412KB',
+          url: 'https://github.com/MJ-star909/edge-wakeword-fw/actions',
+          cpu: 'CPU 68%',
+          logs: [
+            { cls: 'accent', text: '[Bot-02] 云端容器拉取最新仓库代码并完成 ESP-IDF 编译' },
+            { cls: 'ok', text: '[Test] 48 小时唤醒误触测试通过 (FAR < 0.2%)' },
+            { cls: 'warn', text: '[HITL] 涉及设备刷机，等待本地实体按键拍板放行' }
+          ]
+        },
+        {
+          bot: 'Bot-03 · 边缘硬件巡检官',
+          title: '检测到工作室机柜夜间温湿度波动异常',
+          desc: 'Bot 已分析近 6 小时 MQTT 传感器曲线并生成 PWM 调速补丁，申请立即下发至本地树莓派风扇控制器。',
+          payload: 'ACTION: apply_pwm_patch | NODE: raspi-rack-01 | TEMP_PEAK: 48.2°C',
+          url: 'mqtt://100.64.0.8:1883/telemetry/rack-01',
+          cpu: 'CPU 15%',
+          logs: [
+            { cls: 'accent', text: '[Bot-03] 收到 ESP32 温湿度节点告警，自动回溯 6h 曲线' },
+            { cls: '', text: '[VM-Term] 生成温控脚本 fan_curve_v2.sh 并完成沙盒校验' },
+            { cls: 'warn', text: '[HITL] 等待硬件终端拍板后下发边缘执行' }
+          ]
+        }
+      ];
+
+      let idx = 0;
+      let soundOn = true;
+      let audioCtx = null;
+
+      const elBot = document.getElementById('task-bot');
+      const elStatus = document.getElementById('task-status');
+      const elTitle = document.getElementById('task-title');
+      const elDesc = document.getElementById('task-desc');
+      const elPayload = document.getElementById('task-payload');
+      const elQueueBadge = document.getElementById('hitl-queue-badge');
+      const elUrl = document.getElementById('vm-url');
+      const elCpu = document.getElementById('vm-cpu');
+      const elTerm = document.getElementById('terminal');
+      const elToast = document.getElementById('hitl-toast');
+      const elInput = document.getElementById('custom-cmd');
+
+      const btnSound = document.getElementById('btn-sound');
+      const btnPtt = document.getElementById('btn-ptt');
+      const btnApprove = document.getElementById('btn-approve');
+      const btnReject = document.getElementById('btn-reject');
+      const btnSendCmd = document.getElementById('btn-send-cmd');
+
+      function beep(freq, dur, type, delay) {
+        if (!soundOn) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const t = audioCtx.currentTime + (delay || 0);
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.08, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + dur);
+        } catch (e) {}
+      }
+
+      function nowTime() {
+        const d = new Date();
+        return d.toTimeString().slice(0, 8);
+      }
+
+      function appendLog(text, cls) {
+        const div = document.createElement('div');
+        div.className = 'log-line' + (cls ? ' ' + cls : '');
+        div.textContent = '[' + nowTime() + '] ' + text;
+        elTerm.appendChild(div);
+        while (elTerm.children.length > 24) {
+          elTerm.removeChild(elTerm.firstChild);
+        }
+        elTerm.scrollTop = elTerm.scrollHeight;
+      }
+
+      function renderCurrent() {
+        const item = queue[idx];
+        elBot.textContent = item.bot;
+        elStatus.textContent = '⚡ 等待物理按键拍板';
+        elStatus.style.color = 'var(--amber)';
+        elTitle.textContent = item.title;
+        elDesc.textContent = item.desc;
+        elPayload.textContent = item.payload;
+        elQueueBadge.textContent = '待处理 ' + (idx + 1) + ' / ' + queue.length;
+        elUrl.textContent = item.url;
+        elCpu.textContent = item.cpu;
+        item.logs.forEach(function (l) {
+          appendLog(l.text, l.cls);
+        });
+      }
+
+      function decide(approved) {
+        const item = queue[idx];
+        if (approved) {
+          beep(587, 0.08, 'triangle', 0);
+          beep(880, 0.14, 'triangle', 0.08);
+          elStatus.textContent = '✓ 已拍板放行';
+          elStatus.style.color = 'var(--green)';
+          elToast.textContent = '✓ 已确认「' + item.title + '」，云端 Bot 正在完成后续动作...';
+          appendLog('[HITL-Confirm] 物理按键已放行 -> ' + item.bot + ' 继续执行', 'ok');
+        } else {
+          beep(300, 0.1, 'sawtooth', 0);
+          beep(210, 0.15, 'sawtooth', 0.09);
+          elStatus.textContent = '✕ 已拦截中止';
+          elStatus.style.color = 'var(--red)';
+          elToast.textContent = '✕ 已拦截「' + item.title + '」，任务已挂起并回写 MEMORY.md。';
+          appendLog('[HITL-Block] 物理按键已拦截 -> 操作中止，规则已记入 MEMORY.md', 'err');
+        }
+        setTimeout(function () {
+          idx = (idx + 1) % queue.length;
+          renderCurrent();
+        }, 900);
+      }
+
+      function dispatchCommand(text) {
+        const clean = (text || '').trim();
+        if (!clean) return;
+        beep(520, 0.07, 'sine', 0);
+        beep(780, 0.1, 'sine', 0.07);
+        queue.unshift({
+          bot: 'Bot-01 · 幕僚长接管',
+          title: '语音/快捷指令：' + clean,
+          desc: '云端 Grok Bot 已接收端侧指令，正在独立云端电脑中执行检索与脚本任务，完成后申请确认交付。',
+          payload: 'CMD: "' + clean + '" | MODE: ALWAYS_ON_ASYNC | EDGE_LINK: OK',
+          url: 'https://x.ai/bot/vm/session-live',
+          cpu: 'CPU 42%',
+          logs: [
+            { cls: 'accent', text: '[ESP32-Mic] 收到端侧指令: "' + clean + '"' },
+            { cls: '', text: '[Bot-01] 已拆解任务并调度云端浏览器后台执行...' },
+            { cls: 'warn', text: '[HITL] 执行结果已就绪，请硬件端确认归档' }
+          ]
+        });
+        idx = 0;
+        renderCurrent();
+        elToast.textContent = '🎙️ 新任务已派发至云端 Grok Bot 异步队列。';
+      }
+
+      btnSound.addEventListener('click', function () {
+        soundOn = !soundOn;
+        btnSound.textContent = soundOn ? '🔊 音效: 开' : '🔇 音效: 关';
+        if (soundOn) beep(660, 0.08, 'triangle', 0);
+      });
+
+      btnPtt.addEventListener('click', function () {
+        const samples = [
+          '帮我比价今天深圳现货传感器价格并整理报价表',
+          '检查昨天提交到 GitHub 的网页在手机端有没有报错',
+          '拉取昨晚机柜传感器温度日志并生成异常摘要'
+        ];
+        const pick = samples[Math.floor(Math.random() * samples.length)];
+        dispatchCommand(pick);
+      });
+
+      btnSendCmd.addEventListener('click', function () {
+        if (!elInput.value.trim()) {
+          btnPtt.click();
+          return;
+        }
+        dispatchCommand(elInput.value);
+        elInput.value = '';
+      });
+
+      elInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          btnSendCmd.click();
+        }
+      });
+
+      btnApprove.addEventListener('click', function () { decide(true); });
+      btnReject.addEventListener('click', function () { decide(false); });
+
+      document.addEventListener('keydown', function (e) {
+        if (document.activeElement === elInput) return;
+        if (e.key === 'Enter') decide(true);
+        if (e.key === 'Escape') decide(false);
+      });
+    })();
+  </script>
+</body>
+</html>
